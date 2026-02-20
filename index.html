@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProExchanger - Premium User</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root { --primary: #7c3aed; --bg: #fdfcff; }
+        body { font-family: 'Hind Siliguri', sans-serif; background: var(--bg); color: #1e1b4b; overflow-x: hidden; }
+        .glass { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.5); }
+        .premium-card { background: white; border-radius: 28px; border: 1px solid #f3f0ff; box-shadow: 0 10px 25px rgba(124, 58, 237, 0.05); transition: 0.3s; }
+        .purple-gradient { background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%); }
+        
+        .marquee-container { background: #7c3aed; color: white; padding: 14px 0; overflow: hidden; height: 55px; display: flex; align-items: center; }
+        .marquee-content { display: flex; gap: 4rem; animation: scroll 25s linear infinite; font-size: 19px; font-weight: 700; white-space: nowrap; }
+        @keyframes scroll { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
+
+        .payout-btn { border: 2px solid #f3f0ff; transition: 0.3s; cursor: pointer; border-radius: 25px; padding: 12px; text-align: center; background: white; }
+        .payout-logo-circle { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid #f3f0ff; }
+        .payout-btn.active-bkash { border-color: #D12053; background: #fff5f7; }
+        .payout-btn.active-nagad { border-color: #F7941D; background: #fffaf5; }
+
+        .currency-img-round { width: 55px; height: 55px; border-radius: 50%; object-fit: cover; border: 2.5px solid #f3f0ff; }
+        .nav-item.active { color: var(--primary); transform: translateY(-5px); font-weight: 700; }
+        .nav-item.active i { background: #f5f3ff; padding: 10px; border-radius: 15px; }
+        .hidden { display: none; }
+        #app-logo-img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+
+        /* স্ট্যাটাস কালার কোড */
+        .status-pending { background: #fff7ed; color: #ea580c; border: 1px solid #fed7aa; } 
+        .status-completed { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; } 
+        .status-cancelled { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; } 
+    </style>
+</head>
+<body>
+
+    <!-- Auth Section -->
+    <div id="auth-section" class="hidden fixed inset-0 z-[200] bg-white flex flex-col justify-center p-8">
+        <button onclick="closeAuth()" class="absolute top-6 right-6 w-12 h-12 bg-gray-50 rounded-full flex items-center justify-center text-gray-400 text-2xl shadow-sm transition active:scale-90"><i class="fas fa-times"></i></button>
+        <div class="max-w-sm mx-auto w-full text-center">
+            <div id="login-container">
+                <div class="w-20 h-20 purple-gradient rounded-[30px] mx-auto flex items-center justify-center text-white text-3xl shadow-xl mb-6"><i class="fas fa-fingerprint"></i></div>
+                <h1 class="text-3xl font-bold text-gray-900">স্বাগতম!</h1>
+                <p class="text-gray-500 mt-2 mb-8 font-medium">লগইন করুন</p>
+                <div class="space-y-4">
+                    <input type="email" id="l-email" placeholder="জিমেইল" class="w-full p-4 bg-gray-50 rounded-2xl outline-none focus:ring-2 ring-purple-100">
+                    <input type="password" id="l-pass" placeholder="পাসওয়ার্ড" class="w-full p-4 bg-gray-50 rounded-2xl outline-none focus:ring-2 ring-purple-100">
+                    <button id="btnLogin" class="w-full purple-gradient text-white p-4 rounded-2xl font-bold shadow-lg mt-4 active:scale-95 transition">প্রবেশ করুন</button>
+                </div>
+                <p class="text-center mt-10 text-sm text-gray-400">অ্যাকাউন্ট নেই? <a href="#" onclick="toggleView('signup')" class="text-purple-600 font-bold ml-1">নতুন খুলুন</a></p>
+            </div>
+            <div id="signup-container" class="hidden">
+                <h1 class="text-3xl font-bold mb-8 text-gray-800">নতুন প্রোফাইল</h1>
+                <div class="space-y-4">
+                    <input type="text" id="s-name" placeholder="নাম" class="w-full p-4 bg-gray-50 rounded-2xl outline-none">
+                    <input type="email" id="s-email" placeholder="জিমেইল" class="w-full p-4 bg-gray-50 rounded-2xl outline-none">
+                    <input type="password" id="s-pass" placeholder="পাসওয়ার্ড" class="w-full p-4 bg-gray-50 rounded-2xl outline-none">
+                    <button id="btnSignup" class="w-full bg-black text-white p-4 rounded-2xl font-bold mt-4 shadow-xl">তৈরি করুন</button>
+                </div>
+                <button onclick="toggleView('login')" class="mt-8 text-gray-400 text-sm font-medium">লগইন-এ ফিরে যান</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="px-6 py-6 flex justify-between items-center sticky top-0 z-[100] glass">
+        <div class="flex items-center gap-3">
+            <div id="logo-box" class="w-12 h-12 purple-gradient rounded-2xl flex items-center justify-center text-white shadow-lg overflow-hidden">
+                <img id="app-logo-img" src="" class="hidden">
+                <i id="app-logo-icon" class="fas fa-bolt text-xl"></i>
+            </div>
+            <div>
+                <h2 id="greeting" class="text-xs font-bold text-gray-400 uppercase tracking-widest">লোড হচ্ছে...</h2>
+                <h1 id="bd-time" class="text-lg font-black text-gray-800 tracking-tighter">সময়...</h1>
+            </div>
+        </div>
+        
+        <!-- সুন্দর অনলাইন/অফলাইন ব্যাজ -->
+        <div id="status-badge" class="px-3 py-1.5 rounded-full flex items-center gap-2 border bg-gray-50 shadow-sm transition-all duration-300">
+            <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-gray-300"></span>
+            <span id="status-text" class="text-[10px] font-black uppercase tracking-widest text-gray-500">Connecting</span>
+        </div>
+    </header>
+
+    <div class="marquee-container">
+        <div class="marquee-content" id="notice-bar">ProExchanger-এ স্বাগতম...</div>
+    </div>
+
+    <main class="px-6 py-8 pb-32">
+        <!-- View: Home -->
+        <div id="view-home" class="app-view">
+            <h3 class="text-2xl font-black text-gray-800 mb-6 tracking-tight">লাইভ রেট <i class="fas fa-chart-line text-purple-600 ml-2"></i></h3>
+            <div id="currency-list" class="grid grid-cols-2 gap-5"></div>
+            
+            <div class="mt-12 p-8 glass rounded-[40px] border-2 border-dashed border-purple-100 text-center">
+                <div class="w-16 h-16 bg-white rounded-full mx-auto flex items-center justify-center shadow-lg mb-4"><i class="fas fa-shield-heart text-purple-500 text-2xl"></i></div>
+                <h4 class="font-bold text-gray-800">নিরাপদ ট্রানজেকশন</h4>
+                <p class="text-xs text-gray-400 mt-2 px-4 leading-relaxed font-medium">আপনার সেল অর্ডার সাবমিট করার সাথে সাথে পেমেন্ট প্রসেসিং শুরু হয়।</p>
+                <button onclick="checkAuthAndShow('view-order')" class="mt-6 purple-gradient text-white px-10 py-4 rounded-2xl font-bold shadow-lg transition active:scale-95">ডলার সেল শুরু করুন</button>
+            </div>
+        </div>
+
+        <!-- View: Order -->
+        <div id="view-order" class="app-view hidden">
+            <h3 class="text-2xl font-black mb-6">সেল রিকোয়েস্ট</h3>
+            <div class="premium-card p-8 space-y-6 shadow-2xl">
+                <div>
+                    <label class="text-[11px] font-black text-purple-400 uppercase tracking-widest ml-1">সিলেক্ট ডলার মেথড</label>
+                    <select id="order-method" class="w-full p-4 bg-gray-50 border-2 border-transparent focus:border-purple-200 rounded-2xl outline-none font-bold text-gray-700" onchange="showAddr()">
+                        <option disabled selected>সিলেক্ট করুন</option>
+                    </select>
+                </div>
+
+                <div id="addr-box" class="hidden bg-purple-600 p-6 rounded-[25px] text-white shadow-xl relative overflow-hidden">
+                    <p class="text-[10px] font-bold opacity-80 mb-2 uppercase tracking-widest">আমাদের পেমেন্ট অ্যাড্রেস:</p>
+                    <div class="flex items-center justify-between">
+                        <span id="target-addr" class="text-sm font-black break-all select-all"></span>
+                        <button onclick="copyAddr()" class="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center"><i class="far fa-copy text-sm"></i></button>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <label class="text-[11px] font-black text-purple-400 uppercase tracking-widest ml-1">টাকা নিবেন কিসে?</label>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div id="pay-bkash" onclick="selectPayout('Bikash')" class="payout-btn flex flex-col items-center gap-1">
+                            <img id="img-bkash" src="" class="payout-logo-circle">
+                            <span class="text-[11px] font-bold">বিকাশ</span>
+                        </div>
+                        <div id="pay-nagad" onclick="selectPayout('Nagad')" class="payout-btn flex flex-col items-center gap-1">
+                            <img id="img-nagad" src="" class="payout-logo-circle">
+                            <span class="text-[11px] font-bold">নগদ</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-[11px] font-bold text-gray-400 uppercase ml-1">পরিমাণ (USD)</label>
+                        <input type="number" id="order-amount" placeholder="0.00" class="w-full p-4 bg-gray-50 rounded-2xl outline-none focus:ring-2 ring-purple-100 font-bold">
+                        <p class="text-[9px] font-bold text-purple-600 mt-1.5 ml-1">
+                            লিমিট: <span id="min-val">0.00</span> - <span id="max-val">0.00</span> USD
+                        </p>
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-bold text-gray-400 uppercase ml-1">বিকাশ/নগদ নম্বর</label>
+                        <input type="text" id="order-phone" placeholder="নম্বর দিন" class="w-full p-4 bg-gray-50 rounded-2xl outline-none focus:ring-2 ring-purple-100 font-bold">
+                    </div>
+                </div>
+
+                <input type="text" id="order-txid" placeholder="Transaction ID (TxID) দিন" class="w-full p-4 bg-gray-50 rounded-2xl outline-none focus:ring-2 ring-purple-100 font-bold">
+                <button id="btnSubmitOrder" class="w-full purple-gradient text-white p-5 rounded-2xl font-black text-lg mt-4 shadow-xl active:scale-95 transition">কনফার্ম অর্ডার</button>
+            </div>
+        </div>
+
+        <!-- View: Profile -->
+        <div id="view-profile" class="app-view hidden">
+            <div class="premium-card p-6 text-center mb-10 shadow-lg">
+                <div class="w-16 h-16 p-1 bg-purple-50 rounded-full mx-auto mb-3">
+                    <div class="w-full h-full purple-gradient rounded-full flex items-center justify-center text-white text-2xl shadow-inner"><i class="fas fa-user"></i></div>
+                </div>
+                <h2 id="p-name" class="text-lg font-black text-gray-800 uppercase tracking-tight">Guest User</h2>
+                <p id="p-email" class="text-gray-500 text-xs font-medium mt-1 mb-4">লগইন করা নেই</p>
+                <button onclick="signOutApp()" class="text-[10px] font-bold text-red-500 bg-red-50 px-5 py-1.5 rounded-xl border border-red-100 transition">লগ আউট</button>
+            </div>
+            <h3 class="font-black text-gray-800 mb-6 text-xl tracking-tight">অর্ডার স্ট্যাটাস <span class="text-purple-600">.</span></h3>
+            <div id="my-orders" class="space-y-4">
+                <!-- এখানে অর্ডারগুলো শো করবে -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Nav -->
+    <nav class="fixed bottom-6 left-6 right-6 h-20 glass rounded-[30px] border border-white/50 shadow-2xl flex justify-around items-center px-4 z-[150]">
+        <button onclick="showPage('view-home')" class="nav-item flex flex-col items-center gap-1 active" id="nav-home">
+            <i class="fas fa-home-lg-alt text-xl"></i><span class="text-[10px] font-bold uppercase">Home</span>
+        </button>
+        <button onclick="checkAuthAndShow('view-order')" class="nav-item flex flex-col items-center gap-1 text-gray-300" id="nav-order">
+            <i class="fas fa-exchange-alt text-xl"></i><span class="text-[10px] font-bold uppercase">Trade</span>
+        </button>
+        <button onclick="checkAuthAndShow('view-profile')" class="nav-item flex flex-col items-center gap-1 text-gray-300" id="nav-profile">
+            <i class="fas fa-history text-xl"></i><span class="text-[10px] font-bold uppercase">Status</span>
+        </button>
+    </nav>
+
+    <a id="wa-link" href="#" target="_blank" class="fixed bottom-28 right-8 bg-[#25D366] text-white w-14 h-14 rounded-full flex items-center justify-center shadow-2xl text-2xl z-[100] transition active:scale-90"><i class="fab fa-whatsapp"></i></a>
+
+    <script>
+        // --- Firebase Config ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyB9A_XlKIqgQvI7gLOk1NhVqt_ClQ-DyZw",
+            authDomain: "proexchanger-2ec3f.firebaseapp.com",
+            projectId: "proexchanger-2ec3f",
+            storageBucket: "proexchanger-2ec3f.firebasestorage.app",
+            messagingSenderId: "231388229545",
+            appId: "1:231388229545:web:e839c34c4fc5c940eb9eb8"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        let currentUser = null;
+        let minSellAmount = 0.1;
+        let maxSellAmount = 500;
+        let addrMap = {};
+        let selectedPayoutMethod = "";
+
+        // গ্রিটিং আপডেট ফাংশন (শুভ সকাল/বিকাল ইত্যাদি)
+        function updateGreeting() {
+            const now = new Date();
+            const hour = now.getHours();
+            let greet = "";
+            
+            if (hour >= 5 && hour < 12) greet = "শুভ সকাল!";
+            else if (hour >= 12 && hour < 17) greet = "শুভ বিকাল!";
+            else if (hour >= 17 && hour < 20) greet = "শুভ সন্ধ্যা!";
+            else greet = "শুভ রাত্রি!";
+            
+            document.getElementById('greeting').innerText = greet;
+        }
+
+        auth.onAuthStateChanged(user => {
+            currentUser = user;
+            if (user) {
+                document.getElementById('p-email').innerText = user.email;
+                db.collection('users').doc(user.uid).get().then(doc => {
+                    if (doc.exists) document.getElementById('p-name').innerText = doc.data().name;
+                });
+                loadMyOrders(); 
+            } else {
+                document.getElementById('p-name').innerText = "Guest User";
+                document.getElementById('p-email').innerText = "লগইন করা নেই";
+                document.getElementById('my-orders').innerHTML = '<p class="text-center py-10 text-gray-400 text-sm">অর্ডার দেখতে লগইন করুন</p>';
+            }
+        });
+
+        // অর্ডার সাবমিট লজিক
+        document.getElementById('btnSubmitOrder').onclick = async () => {
+            if(!currentUser) return document.getElementById('auth-section').classList.remove('hidden');
+            
+            const methodSelect = document.getElementById('order-method');
+            const methodId = methodSelect.value;
+            const methodName = methodSelect.options[methodSelect.selectedIndex].text;
+
+            const amount = parseFloat(document.getElementById('order-amount').value);
+            const phone = document.getElementById('order-phone').value;
+            const txid = document.getElementById('order-txid').value;
+
+            if(!methodId || !amount || !phone || !txid || !selectedPayoutMethod) return alert("সবগুলো ঘর পূরণ করুন");
+            if(amount < minSellAmount || amount > maxSellAmount) return alert(`লিমিট: ${minSellAmount} - ${maxSellAmount} USD`);
+
+            try {
+                await db.collection('orders').add({
+                    userId: currentUser.uid,
+                    methodId: methodId,
+                    methodName: methodName,
+                    amount,
+                    payoutMethod: selectedPayoutMethod,
+                    phone,
+                    txid,
+                    status: 'Pending',
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                alert("অর্ডার সফল হয়েছে!");
+                showPage('view-profile');
+            } catch(e) { alert("অর্ডার ব্যর্থ হয়েছে"); }
+        };
+
+        // ওডার লোড ফাংশন
+        function loadMyOrders() {
+            if(!currentUser) return;
+            
+            db.collection('orders')
+              .where('userId', '==', currentUser.uid)
+              .onSnapshot(snap => {
+                const box = document.getElementById('my-orders');
+                if (snap.empty) {
+                    box.innerHTML = '<p class="text-center py-10 text-gray-400 text-sm">আপনার কোনো অর্ডার নেই</p>';
+                    return;
+                }
+                
+                box.innerHTML = "";
+                let ordersList = [];
+                snap.forEach(doc => {
+                    ordersList.push({ id: doc.id, ...doc.data() });
+                });
+
+                ordersList.sort((a, b) => (b.timestamp?.seconds || 0) - (a.timestamp?.seconds || 0));
+
+                ordersList.forEach(o => {
+                    let statusClass = "status-pending"; 
+                    let statusText = o.status || "Pending";
+
+                    if (o.status === "Completed") statusClass = "status-completed";
+                    else if (o.status === "Cancelled") statusClass = "status-cancelled";
+
+                    box.innerHTML += `
+                        <div class="premium-card p-5 flex justify-between items-center shadow-sm">
+                            <div class="flex-1">
+                                <h4 class="font-bold text-gray-800 text-sm">${o.methodName} - <span class="text-purple-600 font-black">$${o.amount}</span></h4>
+                                <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1">TxID: <span class="text-gray-700">${o.txid}</span></p>
+                            </div>
+                            <div class="px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest ${statusClass} ml-3">
+                                ${statusText}
+                            </div>
+                        </div>`;
+                });
+            }, err => {
+                console.error("Order Load Error: ", err);
+            });
+        }
+
+        document.getElementById('btnSignup').onclick = async () => {
+            const name = document.getElementById('s-name').value;
+            const email = document.getElementById('s-email').value;
+            const pass = document.getElementById('s-pass').value;
+            if(!name || !email || !pass) return alert("সব তথ্য দিন");
+            try {
+                const res = await auth.createUserWithEmailAndPassword(email, pass);
+                await db.collection('users').doc(res.user.uid).set({ name, email, isAdmin: false });
+                alert("অ্যাকাউন্ট তৈরি সফল!");
+                location.reload();
+            } catch (e) { alert(e.message); }
+        };
+
+        document.getElementById('btnLogin').onclick = async () => {
+            const email = document.getElementById('l-email').value;
+            const pass = document.getElementById('l-pass').value;
+            try {
+                await auth.signInWithEmailAndPassword(email, pass);
+                alert("লগইন সফল!");
+                location.reload();
+            } catch (e) { alert("ভুল ইমেইল বা পাসওয়ার্ড"); }
+        };
+
+        window.signOutApp = () => auth.signOut().then(() => location.reload());
+
+        // রিয়েলটাইম সেটিংস লোড (নাম ProExchanger আপডেট করা হয়েছে)
+        db.collection('settings').doc('app').onSnapshot(doc => {
+            if (doc.exists) {
+                const data = doc.data();
+                document.getElementById('notice-bar').innerText = data.notice || "ProExchanger-এ স্বাগতম";
+                document.getElementById('wa-link').href = `https://wa.me/${data.whatsapp}`;
+                document.getElementById('min-val').innerText = data.minLimit;
+                document.getElementById('max-val').innerText = data.maxLimit;
+                minSellAmount = parseFloat(data.minLimit);
+                maxSellAmount = parseFloat(data.maxLimit);
+                if(data.logoApp) {
+                    document.getElementById('app-logo-img').src = data.logoApp;
+                    document.getElementById('app-logo-img').classList.remove('hidden');
+                    document.getElementById('app-logo-icon').classList.add('hidden');
+                }
+                document.getElementById('img-bkash').src = data.logoBkash || "";
+                document.getElementById('img-nagad').src = data.logoNagad || "";
+                
+                const badge = document.getElementById('status-badge');
+                const dot = document.getElementById('status-dot');
+                const stText = document.getElementById('status-text');
+
+                // ADMIN ONLINE/ADMIN OFFLINE ডিজাইন
+                if(data.status === "Online") {
+                    badge.className = "px-3 py-1.5 rounded-full flex items-center gap-2 border border-emerald-200 bg-emerald-50 shadow-sm transition-all duration-300";
+                    dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.8)]";
+                    stText.innerText = "ADMIN ONLINE";
+                    stText.className = "text-[10px] font-black uppercase tracking-widest text-emerald-600";
+                } else {
+                    badge.className = "px-3 py-1.5 rounded-full flex items-center gap-2 border border-rose-200 bg-rose-50 shadow-sm transition-all duration-300";
+                    dot.className = "w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_5px_rgba(244,63,94,0.4)]";
+                    stText.innerText = "ADMIN OFFLINE";
+                    stText.className = "text-[10px] font-black uppercase tracking-widest text-rose-600";
+                }
+            }
+        });
+
+        db.collection('currencies').onSnapshot(snap => {
+            const list = document.getElementById('currency-list');
+            const select = document.getElementById('order-method');
+            list.innerHTML = "";
+            select.innerHTML = '<option disabled selected>সিলেক্ট করুন</option>';
+            addrMap = {};
+            snap.forEach(doc => {
+                const c = doc.data();
+                addrMap[doc.id] = c.address;
+                list.innerHTML += `
+                    <div class="premium-card p-5 flex flex-col items-center text-center">
+                        <img src="${c.image}" class="currency-img-round mb-3 shadow-md">
+                        <h4 class="font-bold text-gray-800 text-sm">${c.name}</h4>
+                        <p class="text-purple-600 font-black mt-1">৳ ${c.rate}</p>
+                    </div>`;
+                select.innerHTML += `<option value="${doc.id}">${c.name}</option>`;
+            });
+        });
+
+        window.showPage = (p) => {
+            document.querySelectorAll('.app-view').forEach(v => v.classList.add('hidden'));
+            document.getElementById(p).classList.remove('hidden');
+            document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active', 'text-gray-300'));
+            const nav = p.replace('view-', 'nav-');
+            if(document.getElementById(nav)) document.getElementById(nav).classList.add('active');
+            window.scrollTo(0,0);
+        };
+
+        window.checkAuthAndShow = (v) => currentUser ? showPage(v) : document.getElementById('auth-section').classList.remove('hidden');
+        window.closeAuth = () => document.getElementById('auth-section').classList.add('hidden');
+        window.toggleView = (m) => {
+            document.getElementById('login-container').classList.toggle('hidden', m === 'signup');
+            document.getElementById('signup-container').classList.toggle('hidden', m === 'login');
+        };
+        window.selectPayout = (m) => {
+            selectedPayoutMethod = m;
+            document.getElementById('pay-bkash').classList.toggle('active-bkash', m === 'Bikash');
+            document.getElementById('pay-nagad').classList.toggle('active-nagad', m === 'Nagad');
+        };
+        window.showAddr = () => {
+            const val = document.getElementById('order-method').value;
+            if(addrMap[val]) {
+                document.getElementById('addr-box').classList.remove('hidden');
+                document.getElementById('target-addr').innerText = addrMap[val];
+            }
+        };
+        window.copyAddr = () => {
+            navigator.clipboard.writeText(document.getElementById('target-addr').innerText);
+            alert("অ্যাড্রেস কপি হয়েছে!");
+        };
+
+        // সময় এবং গ্রিটিং আপডেট
+        setInterval(() => {
+            document.getElementById('bd-time').innerText = new Date().toLocaleTimeString('bn-BD', {timeZone:'Asia/Dhaka'});
+            updateGreeting(); 
+        }, 1000);
+        
+        updateGreeting();
+    </script>
+</body>
+</html>
